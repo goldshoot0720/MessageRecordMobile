@@ -1,61 +1,22 @@
-﻿package com.notiguard.ui.screens
+package com.notiguard.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.notiguard.data.NotificationRecord
 import com.notiguard.data.RecordFilter
 import com.notiguard.data.TimeRange
 import com.notiguard.ui.AppDetailUiState
-import com.notiguard.ui.Fmt
-import com.notiguard.ui.components.AppGlyph
-import com.notiguard.ui.components.EndNote
-import com.notiguard.ui.components.GuardSwitch
-import com.notiguard.ui.components.IconAction
-import com.notiguard.ui.components.screenBackground
-import com.notiguard.ui.components.SegmentedTabs
-import com.notiguard.ui.components.TimeRangeBar
-import com.notiguard.ui.components.StatusPill
+import com.notiguard.ui.components.*
 import com.notiguard.ui.theme.NG
-import com.notiguard.ui.components.GuardIcon
-import com.notiguard.ui.components.GuardIcons
 
 @Composable
 fun AppDetailScreen(
@@ -69,214 +30,58 @@ fun AppDetailScreen(
     onOpenRecord: (NotificationRecord) -> Unit,
     onExport: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .screenBackground()
-            .navigationBarsPadding(),
-    ) {
-    val chromeCap = maxHeight * 0.25f
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = chromeCap)
-                .verticalScroll(rememberScrollState()),
-        ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = 8.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconAction(GuardIcons.Back, "返回", onBack)
-            AppGlyph(state.packageName, state.appLabel, icon, size = 36)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    state.appLabel,
-                    style = NG.navTitle,
-                    color = NG.ink,
-                    textAlign = TextAlign.Start,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    "共 ${state.total} 則 · ${if (state.blocking) "攔截中" else "放行中"}",
-                    style = NG.caption,
-                    color = if (state.blocking) NG.redLight else NG.blueLight,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    Box(Modifier.fillMaxSize().screenBackground().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+            Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconAction(GuardIcons.Back, "返回", onBack)
+                Text("應用程式紀錄", Modifier.weight(1f), style = NG.navTitle, color = NG.ink)
+                IconAction(GuardIcons.Search, "搜尋此應用程式通知", onOpenSearch)
+                IconAction(GuardIcons.Export, "匯出紀錄（JSON）", onExport)
             }
-            GuardSwitch(
-                checked = state.blocking,
-                onCheckedChange = onSetBlocking,
-                contentDescription = "攔截這支應用程式的通知",
-            )
-            IconAction(GuardIcons.Search, "搜尋此應用程式通知", onOpenSearch)
-            Box {
-                IconAction(GuardIcons.More, "更多選項", { menuOpen = true })
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                    containerColor = NG.card,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(if (state.blocking) "允許此應用程式通知" else "攔截此應用程式通知", color = NG.ink) },
-                        leadingIcon = {
-                            GuardIcon(if (state.blocking) GuardIcons.Check else GuardIcons.Block, null, modifier = Modifier.size(19.dp))
-                        },
-                        onClick = { onSetBlocking(!state.blocking); menuOpen = false },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("顯示全部紀錄", color = NG.ink) },
-                        leadingIcon = { GuardIcon(GuardIcons.Filter, null, modifier = Modifier.size(19.dp)) },
-                        onClick = { onSetFilter(RecordFilter.ALL); menuOpen = false },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("匯出紀錄（JSON）", color = NG.ink) },
-                        leadingIcon = { GuardIcon(GuardIcons.Export, null, modifier = Modifier.size(19.dp)) },
-                        onClick = { onExport(); menuOpen = false },
-                    )
-                }
-            }
-        }
-
-        TimeRangeBar(
-            selected = state.timeRange,
-            onSelect = onSetTimeRange,
-            compact = true,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-
-        // ---- 三段切換 ----
-        SegmentedTabs(
-            options = listOf(
-                RecordFilter.ALL to "全部",
-                RecordFilter.BLOCKED to "已攔截",
-                RecordFilter.ALLOWED to "已允許",
-            ),
-            selected = state.filter,
-            onSelect = onSetFilter,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            compact = true,
-            iconFor = {
-                when (it) {
-                    RecordFilter.ALL -> GuardIcons.Apps
-                    RecordFilter.BLOCKED -> GuardIcons.Block
-                    RecordFilter.ALLOWED -> GuardIcons.CheckMark
-                }
-            },
-        )
-        }
-
-        // ---- 紀錄清單至少佔剩餘的四分之三，可捲動 ----
-        if (state.records.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
-                    when (state.filter) {
-                        RecordFilter.BLOCKED -> "${state.timeRange.label}沒有被攔截的通知。\n切回「全部」或拉長時間看看。"
-                        RecordFilter.ALLOWED -> "${state.timeRange.label}沒有被放行的通知。\n切回「全部」或拉長時間看看。"
-                        RecordFilter.ALL -> if (state.timeRange == TimeRange.ALL) {
-                            "還沒有這支應用程式的紀錄。"
-                        } else {
-                            "${state.timeRange.label}還沒有這支應用程式的紀錄。\n可以改選更長的時間。"
-                        }
-                    },
-                    style = NG.body,
-                    color = NG.inkFaint,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(40.dp),
-                )
-            }
-        } else {
-            val groups = state.records
-                .groupBy { Fmt.dayKey(it.postedAt) }
-                .entries
-                .sortedByDescending { it.key }
-
+            HorizontalDivider(color = NG.lineSoft)
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 20.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                groups.forEach { (dayKey, items) ->
-                    item(key = "h$dayKey") {
-                        Row(
-                            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
-                            verticalAlignment = Alignment.Bottom,
-                        ) {
-                            Text(
-                                Fmt.dayLabel(dayKey),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = NG.ink,
-                            )
-                            Spacer(Modifier.width(9.dp))
-                            Text(Fmt.daySub(dayKey), style = NG.caption, color = NG.inkFaint)
+                item(key = "app") {
+                    Column(Modifier.fillMaxWidth().background(NG.card, NG.cardShape).border(1.dp, NG.lineSoft, NG.cardShape)) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AppGlyph(state.packageName, state.appLabel, icon, size = 46)
+                            Column(Modifier.weight(1f)) {
+                                Text(state.appLabel, style = NG.navTitle, color = NG.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text("共 ${state.total} 則通知", style = NG.caption, color = NG.inkMuted)
+                            }
                         }
-                    }
-                    item(key = "line$dayKey") {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(NG.lineSoft)) {
-                            Box(Modifier.width(28.dp).height(1.dp).background(NG.blueLight))
+                        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = NG.lineSoft)
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("攔截此應用程式", Modifier.weight(1f), color = NG.ink, style = NG.appName)
+                            GuardSwitch(state.blocking, onSetBlocking, "攔截此應用程式的通知")
                         }
-                    }
-                    items(items.size, key = { "r${items[it].id}" }) { index ->
-                        val record = items[index]
-                        RecordRow(
-                            record = record,
-                            icon = icon,
-                            onClick = { onOpenRecord(record) },
-                        )
-                        HorizontalDivider(color = NG.lineSoft)
                     }
                 }
-                item { EndNote("已顯示 ${state.records.size} 則通知") }
+                item(key = "filters") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RecordFilters(state.filter, onSetFilter, Modifier.weight(1f))
+                        RangeMenu(state.timeRange, onSetTimeRange)
+                    }
+                    HorizontalDivider(color = NG.lineSoft)
+                }
+                if (state.records.isEmpty()) {
+                    item {
+                        EmptyMessage(GuardIcons.Archive, when (state.filter) {
+                            RecordFilter.ALL -> "尚無通知紀錄"
+                            RecordFilter.BLOCKED -> "沒有已攔截的通知"
+                            RecordFilter.ALLOWED -> "沒有已允許的通知"
+                        }, if (state.filter != RecordFilter.ALL) "可切換到「全部」查看其他通知。"
+                        else if (state.timeRange != TimeRange.ALL) "這段時間沒有通知，可以選擇更長的時間範圍。"
+                        else "收到這個應用程式的通知後，紀錄會出現在這裡。")
+                    }
+                } else {
+                    datedRecords(state.records, { icon }, onOpenRecord)
+                }
             }
         }
-    }
-    }
-}
-
-@Composable
-private fun RecordRow(
-    record: NotificationRecord,
-    icon: ImageBitmap?,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppGlyph(record.packageName, record.appLabel, icon, size = 40)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text(
-                    record.appLabel,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = NG.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Text(Fmt.time(record.postedAt), fontSize = 12.sp, color = NG.inkFaint)
-            }
-            Text(
-                record.text.ifBlank { record.title },
-                style = NG.summary,
-                color = NG.inkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        StatusPill(blocked = record.blocked)
     }
 }

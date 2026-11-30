@@ -1,56 +1,22 @@
-﻿package com.notiguard.ui.screens
+package com.notiguard.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.notiguard.data.NotificationRecord
 import com.notiguard.data.RecordSource
 import com.notiguard.ui.Fmt
-import com.notiguard.ui.components.AppGlyph
-import com.notiguard.ui.components.ButtonTone
-import com.notiguard.ui.components.GuardButton
-import com.notiguard.ui.components.IconAction
-import com.notiguard.ui.components.StatusPill
-import com.notiguard.ui.components.screenBackground
+import com.notiguard.ui.components.*
 import com.notiguard.ui.theme.NG
-import com.notiguard.ui.components.GuardIcon
-import com.notiguard.ui.components.GuardIcons
 
 @Composable
 fun RecordDetailScreen(
@@ -62,196 +28,84 @@ fun RecordDetailScreen(
     onBlockApp: () -> Unit,
     onForgetApp: () -> Unit,
 ) {
-    var confirmRemoval by remember { mutableStateOf(false) }
+    var confirmRemoval by rememberSaveable { mutableStateOf(false) }
     if (confirmRemoval && record != null) {
-        AlertDialog(onDismissRequest = { confirmRemoval = false },
-            containerColor = NG.card,
-            shape = NG.cardShape,
-            icon = {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(NG.iconShapeSmall)
-                        .background(NG.redSoft),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    GuardIcon(GuardIcons.Trash, null, modifier = Modifier.size(20.dp))
-                }
-            },
-            title = { Text("移除 ${record.appLabel} 的紀錄？", style = NG.sectionTitle, color = NG.ink) },
-            text = { Text("將刪除此應用程式的全部通知紀錄及攔截規則。此動作無法復原。", style = NG.body, color = NG.inkMuted) },
-            confirmButton = { TextButton(onClick = { confirmRemoval = false; onForgetApp() }) { Text("移除", color = NG.redLight) } },
-            dismissButton = { TextButton(onClick = { confirmRemoval = false }) { Text("取消", color = NG.inkMuted) } })
+        AlertDialog(
+            onDismissRequest = { confirmRemoval = false }, containerColor = NG.card,
+            title = { Text("移除 ${record.appLabel} 的紀錄？") },
+            text = { Text("將刪除此應用程式的全部通知紀錄及攔截規則。此動作無法復原。") },
+            confirmButton = { TextButton(onClick = { confirmRemoval = false; onForgetApp() }) { Text("移除", color = NG.danger) } },
+            dismissButton = { TextButton(onClick = { confirmRemoval = false }) { Text("取消") } },
+        )
     }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .screenBackground()
-            .navigationBarsPadding(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconAction(GuardIcons.Back, "返回", onBack)
-            Text(
-                if (record?.blocked == true) "攔截詳情" else "通知詳情",
-                style = NG.navTitle,
-                color = NG.ink,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.width(48.dp))
-        }
-
-        if (record == null) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Text("這筆紀錄已不存在。", style = NG.body, color = NG.inkFaint)
+    Box(Modifier.fillMaxSize().screenBackground().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+            Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconAction(GuardIcons.Back, "返回", onBack)
+                Text("通知詳情", style = NG.navTitle, color = NG.ink)
             }
-            return@Column
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            // ---- 詳情卡 ----
-            Column(
-                modifier = Modifier
-                    .padding(horizontal = 20.dp)
-                    .fillMaxWidth()
-                    .clip(NG.cardShape)
-                    .background(NG.cardBrush)
-                    .border(1.dp, NG.line, NG.cardShape),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AppGlyph(record.packageName, record.appLabel, icon, size = 48)
-                    Spacer(Modifier.width(13.dp))
+            HorizontalDivider(color = NG.lineSoft)
+            if (record == null) {
+                EmptyMessage(GuardIcons.Archive, "找不到這筆紀錄", "請返回清單查看其他通知。")
+                return@Column
+            }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp)) {
+                Column(Modifier.fillMaxWidth().background(NG.card, NG.cardShape)
+                    .border(1.dp, NG.lineSoft, NG.cardShape).padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AppGlyph(record.packageName, record.appLabel, icon, size = 38)
+                        Column(Modifier.weight(1f)) {
+                            Text(record.appLabel, style = NG.appName, color = NG.ink)
+                            Text(Fmt.daySub(record.postedAt) + " · " + Fmt.time(record.postedAt), style = NG.caption, color = NG.inkMuted)
+                        }
+                        StatusPill(record.blocked, expanded = true)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider(color = NG.lineSoft)
+                    Spacer(Modifier.height(14.dp))
+                    if (record.title.isNotBlank()) Text(record.title, style = NG.navTitle, color = NG.ink)
+                    if (record.text.isNotBlank() && record.text != record.title) {
+                        if (record.title.isNotBlank()) Spacer(Modifier.height(8.dp))
+                        Text(record.text, style = NG.body, color = NG.ink)
+                    }
+                    if (record.title.isBlank() && record.text.isBlank()) Text("這則通知沒有文字內容", style = NG.body, color = NG.inkMuted)
+                }
+                Spacer(Modifier.height(12.dp))
+                SectionHeading("紀錄資訊")
+                MetaRow("通知時間", Fmt.timestamp(record.postedAt))
+                MetaRow("通知類型", record.category ?: "未分類")
+                if (record.removedAt != null) MetaRow("來源撤回時間", Fmt.timestamp(record.removedAt))
+                MetaRow("紀錄來源", when (record.source) {
+                    RecordSource.ANDROID_LISTENER -> "本機通知監聽"
+                    RecordSource.COMPANION_SYNC -> "配對裝置同步"
+                    RecordSource.SEED -> "示範資料"
+                    else -> record.source
+                })
+                Spacer(Modifier.height(12.dp))
+                SectionHeading("應用程式設定")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text(
-                            record.appLabel,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = NG.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(Fmt.longDateTime(record.postedAt), style = NG.caption, color = NG.inkFaint)
+                        Text("攔截此應用程式", style = NG.appName, color = NG.ink)
+                        Text("之後收到的通知會移出通知欄並保留紀錄。", style = NG.caption, color = NG.inkMuted)
                     }
-                    Spacer(Modifier.width(8.dp))
-                    StatusPill(blocked = record.blocked, expanded = true)
+                    GuardSwitch(blocking, { if (it) onBlockApp() else onAllowApp() }, "攔截此應用程式的通知")
                 }
-
-                // 通知內容
-                Column(
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(NG.cardMuted)
-                        .border(1.dp, NG.lineSoft, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 14.dp, vertical = 13.dp),
-                ) {
-                    if (record.title.isNotBlank() && !record.text.startsWith(record.title)) {
-                        Text(record.title, fontSize = 14.5f.sp, fontWeight = FontWeight.Medium, color = NG.ink)
-                    }
-                    if (record.text.isNotBlank()) {
-                        Text(record.text, style = NG.body, color = if (record.title.isBlank()) NG.ink else NG.inkMuted)
-                    }
+                Spacer(Modifier.height(12.dp))
+                TextButton(onClick = { confirmRemoval = true }) {
+                    GuardIcon(GuardIcons.Trash, null, Modifier.size(16.dp), NG.danger)
+                    Spacer(Modifier.width(7.dp))
+                    Text("移除此應用程式的所有紀錄", color = NG.danger)
                 }
-
-                MetaRow(GuardIcons.Bell, "來源應用程式", record.appLabel)
-                MetaRow(GuardIcons.Clock, "通知時間", Fmt.timestamp(record.postedAt))
-                MetaRow(GuardIcons.Tag, "通知類型", record.category ?: "未分類")
-                MetaRow(
-                    if (record.blocked) GuardIcons.Block else GuardIcons.CheckMark,
-                    "處理動作",
-                    if (record.blocked) "攔截" else "允許",
-                    tint = if (record.blocked) NG.redLight else NG.blueLight,
-                )
-                if (record.removedAt != null) {
-                    MetaRow(GuardIcons.Refresh, "來源撤回時間", Fmt.timestamp(record.removedAt))
-                }
-                MetaRow(
-                    GuardIcons.Info,
-                    "紀錄來源",
-                    when (record.source) {
-                        RecordSource.ANDROID_LISTENER -> "本機通知監聽"
-                        RecordSource.COMPANION_SYNC -> "配對裝置同步"
-                        RecordSource.SEED -> "示範資料"
-                        else -> record.source
-                    },
-                )
             }
-
-            // ---- 處理動作 ----
-            Column(
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (blocking) {
-                    GuardButton("允許此應用程式通知", onAllowApp, icon = GuardIcons.CheckMark)
-                    GuardButton("繼續攔截", onBlockApp, icon = GuardIcons.Block, tone = ButtonTone.Danger)
-                } else {
-                    GuardButton("已允許此應用程式通知", onAllowApp, icon = GuardIcons.CheckMark)
-                    GuardButton("改為攔截此應用程式", onBlockApp, icon = GuardIcons.Block, tone = ButtonTone.Danger)
-                }
-                GuardButton(
-                    "從此應用程式移除",
-                    { confirmRemoval = true },
-                    icon = GuardIcons.Trash,
-                    tone = ButtonTone.Quiet,
-                    contentColor = NG.redLight,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-
-            Text(
-                "攔截的通知不會出現在系統通知欄，但紀錄永久保留",
-                style = NG.pill,
-                color = NG.inkFaint,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp),
-            )
         }
     }
 }
 
 @Composable
-private fun MetaRow(icon: Int, label: String, value: String, tint: Color = NG.inkFaint) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(1.dp)
-            .background(NG.lineSoft),
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(tint.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            GuardIcon(icon, null, modifier = Modifier.size(17.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(label, style = NG.caption, color = NG.inkFaint)
-            Text(value, fontSize = 15.sp, color = NG.ink)
-        }
+private fun MetaRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.weight(0.38f), style = NG.summary, color = NG.inkMuted)
+        Text(value, Modifier.weight(0.62f), style = NG.summary, color = NG.ink)
     }
+    HorizontalDivider(color = NG.lineSoft)
 }

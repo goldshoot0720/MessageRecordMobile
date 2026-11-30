@@ -1,64 +1,47 @@
 package com.notiguard.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.annotation.DrawableRes
-import androidx.compose.material3.ripple
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.notiguard.R
+import com.notiguard.data.NotificationRecord
+import com.notiguard.data.RecordFilter
 import com.notiguard.data.TimeRange
+import com.notiguard.ui.Fmt
 import com.notiguard.ui.theme.NG
 
 /**
@@ -107,8 +90,8 @@ fun AppGlyph(
     packageName: String,
     appLabel: String,
     icon: ImageBitmap?,
-    size: Int = 40,
     modifier: Modifier = Modifier,
+    size: Int = 40,
 ) {
     val shape = if (size >= 40) NG.iconShape else NG.iconShapeSmall
     if (icon != null) {
@@ -183,7 +166,7 @@ fun AppGlyph(
                 drawLine(Color(0xFFEA4335), Offset(w * 0.50f, h * 0.56f), Offset(w * 0.92f, h * 0.25f), stroke)
             }
         } else if (packageName == "com.android.systemui") {
-            GuardIcon(GuardIcons.Settings, null, modifier = Modifier.size((size * 0.72f).dp))
+            GuardIcon(GuardIcons.Settings, null, modifier = Modifier.size((size * 0.72f).dp), tint = Color.White)
         } else if (packageName == "com.facebook.orca") {
             MessengerMark(color, size)
         } else if (packageName == "com.whatsapp") {
@@ -282,407 +265,172 @@ private fun WeChatMark(color: Color, size: Int) {
     }
 }
 
-/**
- * 畫面底色：垂直漸層加左上角一圈藍霧。
- * 純色底在 OLED 上會讓卡片邊界看起來浮起來，加一點光暈才貼得住。
- */
-fun Modifier.screenBackground(): Modifier = this
-    .background(NG.screenBrush)
-    .drawBehind {
-        val center = Offset(size.width * 0.12f, 0f)
-        val radius = size.width * 0.95f
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0x2E187BFF), Color(0x00187BFF)),
-                center = center,
-                radius = radius,
-            ),
-            radius = radius,
-            center = center,
-        )
-    }
-
-/** 藍底圓角方塊包一顆圖示，品牌列與卡片開頭都用它。 */
 @Composable
-fun GlyphBadge(
-    @DrawableRes icon: Int,
-    size: Int = 34,
-    background: Color = NG.blueSoft,
-    border: Color = NG.blueLight.copy(alpha = 0.4f),
-) {
-    Box(
-        modifier = Modifier
-            .size(size.dp)
-            .clip(NG.iconShapeSmall)
-            .background(background)
-            .border(1.dp, border, NG.iconShapeSmall),
-        contentAlignment = Alignment.Center,
-    ) {
-        GuardIcon(icon, null, modifier = Modifier.size((size * 0.56f).dp))
+fun Modifier.screenBackground() = background(NG.base)
+
+fun Modifier.archiveGrid() = background(NG.poster).drawBehind {
+    val step = 18.dp.toPx()
+    val grid = Color.White.copy(alpha = 0.075f)
+    var x = step / 2
+    while (x < size.width) {
+        drawLine(grid, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+        x += step
+    }
+    var y = step / 2
+    while (y < size.height) {
+        drawLine(grid, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+        y += step
     }
 }
 
-/** 導覽列上的圖示按鈕：48dp 觸控區、圓角底、按下去有回饋。 */
 @Composable
-fun IconAction(
-    @DrawableRes icon: Int,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    filled: Boolean = false,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.9f else 1f, label = "iconPress")
-    Box(
-        modifier = modifier
-            .size(42.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(NG.chipShape)
-            .background(if (filled) NG.cardMuted else Color.Transparent)
-            .border(1.dp, if (filled) NG.lineSoft else Color.Transparent, NG.chipShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(bounded = true, radius = 22.dp),
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        GuardIcon(icon, contentDescription, modifier = Modifier.size(20.dp))
-    }
+fun ArchiveArt(modifier: Modifier) {
+    Image(painterResource(R.drawable.archive_folder), null, modifier, contentScale = ContentScale.Fit)
 }
 
-/** 按鈕語氣。藍＝主要動作，紅＝破壞性，其餘用中性底或純文字。 */
-enum class ButtonTone { Primary, Tonal, Danger, Quiet }
-
-/**
- * 全 App 共用的按鈕。帶圖示、按下縮放，三種語氣共用同一組尺寸，
- * 上下並排時邊界會對齊。
- */
 @Composable
-fun GuardButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    @DrawableRes icon: Int? = null,
-    @DrawableRes trailingIcon: Int? = null,
-    tone: ButtonTone = ButtonTone.Primary,
-    fillWidth: Boolean = true,
-    contentColor: Color? = null,
-) {
-    val content = contentColor ?: when (tone) {
-        ButtonTone.Primary -> Color.White
-        ButtonTone.Tonal -> NG.ink
-        ButtonTone.Danger -> NG.redLight
-        ButtonTone.Quiet -> NG.inkMuted
-    }
-    val fill: Brush = when (tone) {
-        ButtonTone.Primary -> NG.actionBrush
-        ButtonTone.Tonal -> NG.tonalBrush
-        ButtonTone.Danger -> NG.dangerBrush
-        ButtonTone.Quiet -> SolidColor(Color.Transparent)
-    }
-    val stroke = when (tone) {
-        ButtonTone.Primary -> NG.blueLight.copy(alpha = 0.5f)
-        ButtonTone.Tonal -> NG.line
-        ButtonTone.Danger -> NG.redLight.copy(alpha = 0.55f)
-        ButtonTone.Quiet -> Color.Transparent
-    }
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.975f else 1f, label = "buttonPress")
-
-    Row(
-        modifier = modifier
-            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(NG.buttonShape)
-            .background(fill, NG.buttonShape)
-            .border(if (tone == ButtonTone.Danger) 1.4.dp else 1.dp, stroke, NG.buttonShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(color = content),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            GuardIcon(icon, null, modifier = Modifier.size(19.dp))
-            Spacer(Modifier.width(9.dp))
+fun Wordmark(modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Box(Modifier.size(34.dp).background(NG.poster, NG.iconShapeSmall), contentAlignment = Alignment.Center) {
+            GuardIcon(GuardIcons.Archive, null, Modifier.size(22.dp), NG.citron)
         }
-        Text(label, fontSize = 15.5f.sp, fontWeight = FontWeight.Medium, color = content)
-        if (trailingIcon != null) {
-            Spacer(Modifier.width(9.dp))
-            GuardIcon(trailingIcon, null, modifier = Modifier.size(19.dp))
-        }
+        Text("MessageRecord", style = NG.brand, color = NG.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** 小尺寸的次要按鈕，放在區塊標題右邊或卡片內。 */
 @Composable
-fun ChipButton(
-    label: String,
-    @DrawableRes icon: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color = NG.blueLight,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "chipPress")
-    Row(
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(NG.chipShape)
-            .background(NG.cardMuted)
-            .border(1.dp, NG.lineSoft, NG.chipShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(color = tint),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GuardIcon(icon, null, modifier = Modifier.size(15.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, fontSize = 13.sp, color = NG.inkMuted)
+fun IconAction(icon: GuardIcons, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick, modifier.size(48.dp)) {
+        GuardIcon(icon, contentDescription, Modifier.size(22.dp), NG.ink)
     }
 }
 
-/** 區塊標題，左邊一小段藍色標線。 */
 @Composable
-fun SectionHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    trailing: @Composable (() -> Unit)? = null,
-) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .width(3.dp)
-                .height(16.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(NG.blueLight),
-        )
-        Spacer(Modifier.width(9.dp))
-        Text(title, style = NG.sectionTitle, color = NG.ink)
-        Spacer(Modifier.weight(1f))
-        trailing?.invoke()
-    }
+fun GuardSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, contentDescription: String) {
+    Switch(checked, onCheckedChange, Modifier.semantics { this.contentDescription = contentDescription })
 }
 
-/** 首頁三格統計中的一格。圖示與數字同色，一眼分得出三格在講什麼。 */
-@Composable
-fun StatTile(
-    modifier: Modifier = Modifier,
-    value: String,
-    label: String,
-    valueColor: Color = NG.ink,
-    @DrawableRes icon: Int? = null,
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(NG.cardBrush)
-            .border(1.dp, NG.line, RoundedCornerShape(14.dp))
-            .padding(vertical = 12.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(valueColor.copy(alpha = 0.13f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                GuardIcon(icon, null, modifier = Modifier.size(15.dp))
-            }
-            Spacer(Modifier.height(7.dp))
-        }
-        Text(value, style = NG.statValue, color = valueColor)
-        Text(label, style = NG.caption, color = NG.inkFaint)
-    }
-}
-
-/**
- * 設計稿的開關。Material3 的 Switch 尺寸與描邊都對不上，自己畫比覆寫樣式短。
- */
-@Composable
-fun GuardSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    contentDescription: String,
-) {
-    val track by animateColorAsState(
-        targetValue = if (checked) NG.blue else NG.raise,
-        label = "track",
-    )
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 25.dp else 3.dp,
-        label = "thumb",
-    )
-    Box(
-        modifier = Modifier
-            .width(52.dp)
-            .height(48.dp)
-            .semantics { this.contentDescription = contentDescription }
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(vertical = 9.dp)
-            .clip(CircleShape)
-            .background(track)
-            .border(1.dp, if (checked) NG.blueLight.copy(alpha = 0.7f) else NG.line, CircleShape),
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .align(Alignment.CenterStart)
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(Color.White),
-        )
-    }
-}
-
-/** 藍色「允許」／紅色「攔截」徽章。 */
 @Composable
 fun StatusPill(blocked: Boolean, expanded: Boolean = false) {
-    val fg = if (blocked) NG.redLight else NG.blueLight
-    val bg = if (blocked) NG.redSoft else NG.blueSoft
-    val border = if (blocked) NG.redLight.copy(alpha = 0.36f) else NG.blueLight.copy(alpha = 0.36f)
-    val label = when {
-        blocked && expanded -> "已攔截"
-        blocked -> "攔截"
-        expanded -> "已允許"
-        else -> "允許"
-    }
+    val fg = if (blocked) NG.danger else NG.allowed
     Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(bg)
-            .border(1.dp, border, CircleShape)
-            .padding(start = 8.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+        Modifier.background(if (blocked) NG.dangerSoft else NG.allowedSoft, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Box(Modifier.size(5.dp).clip(CircleShape).background(fg))
-        Spacer(Modifier.width(5.dp))
-        Text(text = label, style = NG.pill, color = fg)
+        Box(Modifier.size(5.dp).background(fg, CircleShape))
+        Text(if (blocked) (if (expanded) "已攔截" else "攔截") else (if (expanded) "已允許" else "允許"),
+            style = NG.pill, color = fg)
     }
 }
 
-/** 通知時間範圍。六個選項橫向滑動，選中的用主色。 */
 @Composable
-fun TimeRangeBar(
-    selected: TimeRange,
-    onSelect: (TimeRange) -> Unit,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false,
-) {
-    val vertical = if (compact) 4.dp else 8.dp
-    val horizontal = if (compact) 11.dp else 14.dp
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = if (compact) 16.dp else 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(TimeRange.entries, key = { it.name }) { range ->
-            val active = range == selected
-            val background by animateColorAsState(
-                targetValue = if (active) NG.actionBlue else NG.cardMuted,
-                label = "timeRange",
-            )
-            val content by animateColorAsState(
-                targetValue = if (active) Color.White else NG.inkMuted,
-                label = "timeRangeInk",
-            )
-            Text(
-                text = range.label,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(background)
-                    .border(1.dp, if (active) NG.blueLight.copy(alpha = 0.5f) else NG.lineSoft, CircleShape)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(range) })
-                    .padding(horizontal = horizontal, vertical = vertical),
-                color = content,
-                fontSize = if (compact) 12.sp else 13.sp,
-                fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
-            )
+fun RangeMenu(selected: TimeRange, onSelect: (TimeRange) -> Unit, modifier: Modifier = Modifier) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Row(
+            Modifier.clip(NG.chipShape).clickable(role = Role.Button, onClickLabel = "選擇時間範圍") { expanded = true }
+                .heightIn(min = 48.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            GuardIcon(GuardIcons.Calendar, null, Modifier.size(15.dp), NG.accent)
+            Text(selected.label, style = NG.caption, color = NG.accent)
+            GuardIcon(GuardIcons.ChevronDown, null, Modifier.size(13.dp), NG.accent)
         }
-    }
-}
-
-/** 全部 / 已攔截 / 已允許 三段切換。 */
-@Composable
-fun <T> SegmentedTabs(
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    iconFor: (T) -> Int? = { null },
-    compact: Boolean = false,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(NG.cardMuted)
-            .border(1.dp, NG.lineSoft, RoundedCornerShape(12.dp))
-            .selectableGroup()
-            .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        options.forEach { (value, label) ->
-            val active = value == selected
-            val background by animateColorAsState(
-                targetValue = if (active) NG.actionBlue else Color.Transparent,
-                label = "segment",
-            )
-            val content by animateColorAsState(
-                targetValue = if (active) Color.White else NG.inkMuted,
-                label = "segmentInk",
-            )
-            val icon = iconFor(value)
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(background)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(value) })
-                    .padding(vertical = if (compact) 6.dp else 13.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (icon != null) {
-                    GuardIcon(icon, null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(6.dp))
-                }
-                Text(
-                    text = label,
-                    fontSize = if (compact) 12.5f.sp else 13.5f.sp,
-                    fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
-                    color = content,
+        DropdownMenu(expanded, { expanded = false }, containerColor = NG.card) {
+            TimeRange.entries.forEach { range ->
+                DropdownMenuItem(
+                    text = { Text(range.label, color = NG.ink) },
+                    trailingIcon = { if (range == selected) GuardIcon(GuardIcons.CheckMark, null, Modifier.size(16.dp), NG.accent) },
+                    onClick = { expanded = false; onSelect(range) },
                 )
             }
         }
     }
 }
 
-/** 清單底部的收尾說明。 */
 @Composable
-fun EndNote(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = NG.pill,
-        color = NG.inkFaint,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+fun <T> TabStrip(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.selectableGroup()) {
+        options.forEach { (value, title) ->
+            val active = selected == value
+            Box(
+                Modifier.weight(1f).selectable(selected = active, role = Role.Tab, onClick = { onSelect(value) })
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(title, modifier = Modifier.padding(vertical = 10.dp), style = NG.appName,
+                    color = if (active) NG.accent else NG.inkMuted, textAlign = TextAlign.Center)
+                if (active) Box(Modifier.align(Alignment.BottomCenter).width(28.dp).height(3.dp).background(NG.accent, CircleShape))
+            }
+        }
+    }
+}
+
+@Composable
+fun RecordFilters(selected: RecordFilter, onSelect: (RecordFilter) -> Unit, modifier: Modifier = Modifier) {
+    TabStrip(
+        listOf(RecordFilter.ALL to "全部", RecordFilter.BLOCKED to "已攔截", RecordFilter.ALLOWED to "已允許"),
+        selected, onSelect, modifier,
     )
+}
+
+@Composable
+fun SectionHeading(title: String, trailing: String? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, style = NG.sectionTitle, color = NG.ink)
+        HorizontalDivider(Modifier.weight(1f), color = NG.lineSoft)
+        if (trailing != null) Text(trailing, style = NG.caption, color = NG.inkMuted)
+    }
+}
+
+fun LazyListScope.datedRecords(
+    records: List<NotificationRecord>,
+    iconFor: (String) -> ImageBitmap?,
+    onOpen: (NotificationRecord) -> Unit,
+) {
+    records.groupBy { Fmt.dayKey(it.postedAt) }.toSortedMap(reverseOrder()).forEach { (day, entries) ->
+        item(key = "day-$day") { SectionHeading(Fmt.dayLabel(day), "${entries.size} 則") }
+        items(entries, key = { it.id }) { record ->
+            NotificationRow(record, iconFor(record.packageName), Fmt.time(record.postedAt)) { onOpen(record) }
+        }
+    }
+}
+
+@Composable
+fun NotificationRow(record: NotificationRecord, icon: ImageBitmap?, time: String, onClick: () -> Unit) {
+    val headline = record.title.ifBlank { record.text.ifBlank { record.appLabel } }
+    Row(
+        Modifier.fillMaxWidth().clip(NG.rowShape).background(NG.card)
+            .border(1.dp, NG.lineSoft, NG.rowShape).clickable(onClick = onClick).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AppGlyph(record.packageName, record.appLabel, icon, size = 36)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(record.appLabel, Modifier.weight(1f), style = NG.caption, color = NG.inkMuted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(time, style = NG.pill, fontFamily = FontFamily.Monospace, color = NG.inkMuted)
+            }
+            Text(headline, style = NG.appName, color = NG.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (record.text.isNotBlank() && record.text != headline) {
+                Text(record.text, style = NG.summary, color = NG.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            StatusPill(record.blocked)
+        }
+    }
+}
+
+@Composable
+fun EmptyMessage(icon: GuardIcons, title: String, body: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(46.dp).background(NG.accentSoft, CircleShape), contentAlignment = Alignment.Center) {
+            GuardIcon(icon, null, Modifier.size(22.dp), NG.accent)
+        }
+        Text(title, style = NG.appName, color = NG.ink, textAlign = TextAlign.Center)
+        Text(body, style = NG.summary, color = NG.inkMuted, textAlign = TextAlign.Center)
+    }
 }

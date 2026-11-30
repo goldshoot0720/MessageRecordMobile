@@ -3,104 +3,75 @@ package com.notiguard.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * 色票見 DESIGN_TOKENS.md。這個 App 只有深色一種樣貌，
- * 淺色底會讓「攔截中」的紅藍語意失去對比，所以不做 light theme。
- */
-object NG {
-    val base = Color(0xFF050F16)
-    val surface = Color(0xFF0A1923)
-    val card = Color(0xFF0C1C27)
-    val cardMuted = Color(0xFF152630)
-    val raise = Color(0xFF243B4B)
-
-    val line = Color(0xFF233E50)
-    val lineSoft = Color(0xFF1B303D)
-
-    val ink = Color(0xFFEAF2FF)
-    val inkMuted = Color(0xFFB1C5DA)
-    val inkFaint = Color(0xFF91A9BF)
-
-    val blue = Color(0xFF187BFF)
-    val actionBlue = Color(0xFF0867E8)
-    val blueLight = Color(0xFF38BFFF)
-    val blueSoft = Color(0x243B82F6)
-
-    val green = Color(0xFF22C55E)
-
-    val red = Color(0xFFEF4444)
-    val redLight = Color(0xFFF87171)
-    val redSoft = Color(0x21EF4444)
-
-    val greenSoft = Color(0x2422C55E)
-
-    val cardBrush = Brush.linearGradient(listOf(Color(0xFF10222E), card, Color(0xFF091720)))
-    val actionBrush = Brush.verticalGradient(listOf(Color(0xFF2586FF), actionBlue))
-
-    /** 畫面底：頂端帶一點藍霧，往下收回純黑藍。 */
-    val screenBrush = Brush.verticalGradient(
-        0f to Color(0xFF0B1C2A), 0.32f to Color(0xFF071420), 1f to base,
-    )
-
-    /** 次要按鈕的填色，比卡片再亮一階，按下去看得出來。 */
-    val tonalBrush = Brush.verticalGradient(listOf(Color(0xFF19303E), Color(0xFF122430)))
-
-    /** 破壞性動作：紅得夠淡，不會蓋過主按鈕。 */
-    val dangerBrush = Brush.verticalGradient(listOf(Color(0x2BEF4444), Color(0x14EF4444)))
-
-    // 形狀
-    val cardShape = RoundedCornerShape(16.dp)
-    val rowShape = RoundedCornerShape(14.dp)
-    val buttonShape = RoundedCornerShape(14.dp)
-    val iconShape = RoundedCornerShape(11.dp)
-    val iconShapeSmall = RoundedCornerShape(10.dp)
-    val chipShape = RoundedCornerShape(12.dp)
-
-    // 字級
-    val brand = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp)
-    val navTitle = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    val statValue = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum", letterSpacing = (-0.4).sp)
-    val sectionTitle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)
-    val appName = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium)
-    val heroName = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.Bold)
-    val body = TextStyle(fontSize = 14.5f.sp, lineHeight = 22.sp)
-    val summary = TextStyle(fontSize = 13.sp)
-    val caption = TextStyle(fontSize = 12.5f.sp)
-    val pill = TextStyle(fontSize = 11.5f.sp)
-}
-
-private val NotiGuardColors = darkColorScheme(
-    primary = NG.actionBlue,
-    onPrimary = Color.White,
-    background = NG.base,
-    onBackground = NG.ink,
-    surface = NG.card,
-    onSurface = NG.ink,
-    surfaceVariant = NG.cardMuted,
-    onSurfaceVariant = NG.inkMuted,
-    error = NG.red,
-    outline = NG.line,
+private val Paper = lightColorScheme(
+    primary = Color(0xFF4546B2), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE9E8FD), onPrimaryContainer = Color(0xFF37378C),
+    secondary = Color(0xFF356753), secondaryContainer = Color(0xFFE0EFE5),
+    background = Color(0xFFF7F6F1), onBackground = Color(0xFF222331),
+    surface = Color(0xFFFFFEFA), onSurface = Color(0xFF222331),
+    surfaceVariant = Color(0xFFEFEFE7), onSurfaceVariant = Color(0xFF575865),
+    surfaceContainer = Color(0xFFFFFEFA),
+    outline = Color(0xFF767682), outlineVariant = Color(0xFFDADAD2),
+    error = Color(0xFFA13F30), errorContainer = Color(0xFFFBE4DB),
 )
 
+private val Night = darkColorScheme(
+    primary = Color(0xFFC2C1FF), onPrimary = Color(0xFF25256F),
+    primaryContainer = Color(0xFF34345B), onPrimaryContainer = Color(0xFFD5D4FF),
+    secondary = Color(0xFF9DD4B5), secondaryContainer = Color(0xFF223B30),
+    background = Color(0xFF191A23), onBackground = Color(0xFFF3F1E9),
+    surface = Color(0xFF22232D), onSurface = Color(0xFFF3F1E9),
+    surfaceVariant = Color(0xFF2D2E39), onSurfaceVariant = Color(0xFFC6C5CE),
+    surfaceContainer = Color(0xFF292A35),
+    outline = Color(0xFF9998A8), outlineVariant = Color(0xFF41414D),
+    error = Color(0xFFFFB4A2), errorContainer = Color(0xFF502E2B),
+)
+
+object NG {
+    val base @Composable get() = MaterialTheme.colorScheme.background
+    val card @Composable get() = MaterialTheme.colorScheme.surface
+    val lineSoft @Composable get() = MaterialTheme.colorScheme.outlineVariant
+    val ink @Composable get() = MaterialTheme.colorScheme.onSurface
+    val inkMuted @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent @Composable get() = MaterialTheme.colorScheme.primary
+    val accentSoft @Composable get() = MaterialTheme.colorScheme.primaryContainer
+    val allowed @Composable get() = MaterialTheme.colorScheme.secondary
+    val allowedSoft @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+    val danger @Composable get() = MaterialTheme.colorScheme.error
+    val dangerSoft @Composable get() = MaterialTheme.colorScheme.errorContainer
+
+    val poster = Color(0xFF4041A0)
+    val citron = Color(0xFFE7F398)
+
+    val cardShape = RoundedCornerShape(20.dp)
+    val rowShape = RoundedCornerShape(14.dp)
+    val buttonShape = RoundedCornerShape(14.dp)
+    val iconShape = RoundedCornerShape(12.dp)
+    val iconShapeSmall = RoundedCornerShape(9.dp)
+    val chipShape = RoundedCornerShape(10.dp)
+
+    val brand = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.1).sp)
+    val navTitle = TextStyle(fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
+    val statValue = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace)
+    val sectionTitle = TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
+    val appName = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
+    val body = TextStyle(fontSize = 15.sp, lineHeight = 24.sp)
+    val summary = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
+    val caption = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)
+    val pill = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+}
+
 @Composable
-fun NotiGuardTheme(
-    @Suppress("UNUSED_PARAMETER") darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
-    MaterialTheme(
-        colorScheme = NotiGuardColors,
-        typography = Typography(),
-        content = content,
-    )
+fun NotiGuardTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = if (darkTheme) Night else Paper, content = content)
 }

@@ -7,8 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.SystemBarStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,10 +39,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        enableEdgeToEdge()
         setContent {
             NotiGuardTheme {
                 NotiGuardNavHost()
@@ -70,20 +68,23 @@ private fun NotiGuardNavHost() {
     val identity = app.appIdentity
     val nav = rememberNavController()
 
-    // 使用者可能在系統設定裡開了權限就回來，每次重組時重新判斷。
-    var skippedPermission by remember { mutableStateOf(false) }
-    val granted = ListenerAccess.isGranted(context)
-    val start = if (granted || skippedPermission) Route.HOME else Route.PERMISSION
+    var granted by remember { mutableStateOf(ListenerAccess.isGranted(context)) }
+    LifecycleResumeEffect(context) {
+        granted = ListenerAccess.isGranted(context)
+        onPauseOrDispose { }
+    }
+    val start = remember { if (granted) Route.HOME else Route.PERMISSION }
 
     NavHost(navController = nav, startDestination = start) {
 
         composable(Route.PERMISSION) {
+            val enterHome = {
+                nav.navigate(Route.HOME) { popUpTo(Route.PERMISSION) { inclusive = true } }
+            }
+            LaunchedEffect(granted) { if (granted) enterHome() }
             PermissionScreen(
                 onOpenSettings = { context.startActivity(ListenerAccess.settingsIntent(context)) },
-                onSkip = {
-                    skippedPermission = true
-                    nav.navigate(Route.HOME) { popUpTo(Route.PERMISSION) { inclusive = true } }
-                },
+                onSkip = enterHome,
             )
         }
 
@@ -91,6 +92,7 @@ private fun NotiGuardNavHost() {
             val vm: HomeViewModel = viewModel(factory = NotiGuardViewModelFactory(repo))
             val state by vm.state.collectAsStateWithLifecycle()
             HomeScreen(
+                accessGranted = granted,
                 state = state,
                 iconFor = { pkg -> identity.icon(pkg) },
                 installedFor = { pkg -> identity.isInstalled(pkg) },

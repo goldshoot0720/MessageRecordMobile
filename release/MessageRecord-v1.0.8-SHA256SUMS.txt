@@ -1,0 +1,2 @@
+7dd9171ef6bdbf6ad5892aa6496d6ebe2b347bded825e527d642ba0257b92eb3  MessageRecord-v1.0.8-preview.1-debug.apk
+dc08b5fb7721d021126868b20a2686cb8e749d6f69980075e41038207230fe35  MessageRecord-icon.png
