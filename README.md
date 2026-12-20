@@ -4,9 +4,9 @@ Android 通知攔截與紀錄 App，使用 Kotlin、Jetpack Compose、Room 與 D
 
 ## 下載
 
-[下載 v1.0.8-preview.1](https://github.com/goldshoot0720/MessageRecordMobile/releases/tag/v1.0.8-preview.1) 提供 Android 8.0 以上可用的 APK、App 圖示與 SHA-256 校驗碼。
+[下載 v1.0.9-preview.1](https://github.com/goldshoot0720/MessageRecordMobile/releases/tag/v1.0.9-preview.1) 提供 Android 8.0 以上可用的 APK、App 圖示與 SHA-256 校驗碼。
 
-新版使用獨立套件 `com.notiguard.preview`，桌面名稱為「MessageRecord 預覽版」。可與舊版 `com.notiguard.debug` 並存。原有紀錄與規則保留在舊版，新版的紀錄與規則從空白開始。安裝後請為要接收新通知的版本開啟通知存取權。
+**安裝前請先匯出重要紀錄。** v1.0.9-preview.1 沿用 `com.notiguard.preview`，改用專用簽章。已安裝 v1.0.8-preview.1 的使用者須先解除安裝舊版，這會移除本機紀錄與規則。重新安裝後請再次授予通知存取權。
 
 ## 通知紀錄
 
@@ -47,3 +47,9 @@ python tests/test_real_data_migration.py
 - `release/`：版本說明與校驗碼；APK 放在 GitHub Release 附件。
 
 預覽版使用 Debug 簽章。
+
+## 自動發布預覽版
+
+調高 `android/app/build.gradle.kts` 的 versionCode 和 versionName，將對應的 `release/MessageRecord-v版本號-notes.md` 一起推送至 main。GitHub Actions 會測試、建置、簽署並核對憑證，發布 `v版本號-preview.1` 預覽版，附上 APK、圖示和 SHA-256 校驗檔。也可在 main 手動執行 Android preview release。
+
+簽章使用 GitHub Actions Secret `PREVIEW_KEYSTORE_BASE64`。缺少金鑰時略過發布，簽章不符時流程失敗。請勿將金鑰提交至版本庫。
