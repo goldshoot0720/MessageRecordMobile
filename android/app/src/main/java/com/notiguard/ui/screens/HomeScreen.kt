@@ -185,7 +185,12 @@ private fun Overview(
             GuardIcon(GuardIcons.Shield, null, Modifier.size(18.dp), NG.accent)
             Text("通知攔截", Modifier.weight(1f), style = NG.appName, color = NG.ink)
             if (!accessGranted) TextButton(onClick = onSettings) { Text("需要授權") }
-            GuardSwitch(state.masterEnabled, onToggle, "啟用通知攔截")
+            GuardSwitch(
+                checked = accessGranted && state.masterEnabled,
+                onCheckedChange = onToggle,
+                contentDescription = "啟用通知攔截",
+                enabled = accessGranted,
+            )
         }
     }
 }

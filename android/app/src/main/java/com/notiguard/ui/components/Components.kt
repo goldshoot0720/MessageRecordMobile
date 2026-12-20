@@ -306,8 +306,13 @@ fun IconAction(icon: GuardIcons, contentDescription: String, onClick: () -> Unit
 }
 
 @Composable
-fun GuardSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, contentDescription: String) {
-    Switch(checked, onCheckedChange, Modifier.semantics { this.contentDescription = contentDescription })
+fun GuardSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    contentDescription: String,
+    enabled: Boolean = true,
+) {
+    Switch(checked, onCheckedChange, Modifier.semantics { this.contentDescription = contentDescription }, enabled = enabled)
 }
 
 @Composable
