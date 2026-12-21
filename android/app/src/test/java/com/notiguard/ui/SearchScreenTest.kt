@@ -44,18 +44,23 @@ class SearchScreenTest {
                 )
             }
         }
+        val field = compose.onNode(hasSetTextAction())
+        field.assertIsFocused()
         compose.onNodeWithText("會").performClick()
+        field.assertIsNotFocused()
         compose.onNodeWithText("已攔截").performClick()
         compose.onNodeWithText("20 則").assertIsDisplayed()
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(14)
         compose.onNodeWithText("會議 1").assertDoesNotExist()
-        val field = compose.onNode(hasSetTextAction())
+        field.performClick()
         field.performTextReplacement("會議")
         compose.onNodeWithText("會議 1").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(1L, opened) }
-        field.performImeAction()
+        field.performClick().performImeAction()
+        field.assertIsNotFocused()
         compose.runOnIdle { assertEquals("會議", committed) }
         compose.onNodeWithContentDescription("清除搜尋").performClick()
+        field.assertIsFocused()
         compose.onNodeWithText("最近搜尋").assertIsDisplayed()
         compose.onNodeWithText("已攔截").assertIsSelected()
     }

@@ -72,6 +72,8 @@ fun SearchScreen(
                     trailingIcon = { if (query.isNotEmpty()) IconAction(GuardIcons.Close, "清除搜尋", {
                         onCommit()
                         onQuery("")
+                        requester.requestFocus()
+                        keyboard?.show()
                     }) },
                     shape = NG.buttonShape,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -105,7 +107,11 @@ fun SearchScreen(
                             }
                         }
                         items(recent, key = { "recent-$it" }) { term ->
-                            Row(Modifier.fillMaxWidth().clip(NG.rowShape).background(NG.card).clickable { onPickRecent(term) }
+                            Row(Modifier.fillMaxWidth().clip(NG.rowShape).background(NG.card)
+                                .clickable {
+                                    focus.clearFocus()
+                                    onPickRecent(term)
+                                }
                                 .padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 GuardIcon(GuardIcons.Clock, null, Modifier.size(17.dp))
                                 Text(term, Modifier.weight(1f).padding(horizontal = 12.dp), style = NG.appName, color = NG.ink,
