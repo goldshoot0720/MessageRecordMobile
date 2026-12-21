@@ -2,6 +2,7 @@ package com.notiguard
 
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -67,6 +68,11 @@ private fun NotiGuardNavHost() {
     val repo = app.repository
     val identity = app.appIdentity
     val nav = rememberNavController()
+    val openSettings: () -> Unit = {
+        if (!ListenerAccess.openSettings(context)) {
+            Toast.makeText(context, "請在系統設定中搜尋「通知存取權」，再選擇 MessageRecord。", Toast.LENGTH_LONG).show()
+        }
+    }
 
     var granted by remember { mutableStateOf(ListenerAccess.isGranted(context)) }
     LifecycleResumeEffect(context) {
@@ -83,7 +89,7 @@ private fun NotiGuardNavHost() {
             }
             LaunchedEffect(granted) { if (granted) enterHome() }
             PermissionScreen(
-                onOpenSettings = { context.startActivity(ListenerAccess.settingsIntent(context)) },
+                onOpenSettings = openSettings,
                 onSkip = enterHome,
             )
         }
@@ -108,7 +114,7 @@ private fun NotiGuardNavHost() {
                     }
                     nav.navigate(Route.appDetail(app.packageName, label))
                 },
-                onOpenSettings = { context.startActivity(ListenerAccess.settingsIntent(context)) },
+                onOpenSettings = openSettings,
                 onTimeRange = vm::setTimeRange,
             )
         }

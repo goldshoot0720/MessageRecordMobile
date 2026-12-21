@@ -1,5 +1,6 @@
 package com.notiguard.service
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -31,19 +32,27 @@ object ListenerAccess {
      * Android 11 (API 30) 起可以帶 component 直接跳到本 App 那一列；
      * 舊版只能開總清單讓使用者自己找。
      */
-    fun settingsIntent(context: Context): Intent {
+    fun openSettings(context: Context): Boolean {
+        fun tryOpen(intent: Intent): Boolean = try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val component = ComponentName(context, NotiGuardListenerService::class.java)
-            return Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).apply {
+            val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).apply {
                 putExtra(
                     Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
                     component.flattenToString(),
                 )
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            if (tryOpen(detail)) return true
         }
-        return Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return tryOpen(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     }
 
     /**

@@ -4,9 +4,9 @@ Android 通知攔截與紀錄 App，使用 Kotlin、Jetpack Compose、Room 與 D
 
 ## 下載
 
-[下載 v1.0.9-preview.1](https://github.com/goldshoot0720/MessageRecordMobile/releases/tag/v1.0.9-preview.1) 提供 Android 8.0 以上可用的 APK、App 圖示與 SHA-256 校驗碼。
+[下載 v1.0.10-preview.1](https://github.com/goldshoot0720/MessageRecordMobile/releases/tag/v1.0.10-preview.1) 提供 Android 8.0 以上可用的 APK、App 圖示與 SHA-256 校驗碼。
 
-**安裝前請先匯出重要紀錄。** v1.0.9-preview.1 沿用 `com.notiguard.preview`，改用專用簽章。已安裝 v1.0.8-preview.1 的使用者須先解除安裝舊版，這會移除本機紀錄與規則。重新安裝後請再次授予通知存取權。
+v1.0.9-preview.1 可直接更新。**從更早版本升級前請先匯出重要紀錄。** v1.0.9-preview.1 沿用 `com.notiguard.preview`，改用專用簽章。已安裝 v1.0.8-preview.1 的使用者須先解除安裝舊版，這會移除本機紀錄與規則。重新安裝後請再次授予通知存取權。
 
 ## 通知紀錄
 
