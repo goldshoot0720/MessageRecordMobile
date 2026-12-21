@@ -49,6 +49,24 @@ fun SearchScreen(
     onOpenRecord: (NotificationRecord) -> Unit,
     iconFor: (String) -> ImageBitmap?,
 ) {
+    var confirmClear by remember(query, recent) { mutableStateOf(false) }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("清除所有最近搜尋？") },
+            text = { Text("將移除全部 ${recent.size} 筆搜尋詞，通知紀錄會保留。") },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text("取消") }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    onClearRecent()
+                }) { Text("確認清除", color = MaterialTheme.colorScheme.error) }
+            },
+        )
+    }
+
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val requester = remember { FocusRequester() }
@@ -103,7 +121,7 @@ fun SearchScreen(
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("最近搜尋", Modifier.weight(1f), style = NG.sectionTitle, color = NG.ink)
-                                TextButton(onClick = onClearRecent) { Text("全部清除") }
+                                TextButton(onClick = { confirmClear = true }) { Text("全部清除") }
                             }
                         }
                         items(recent, key = { "recent-$it" }) { term ->

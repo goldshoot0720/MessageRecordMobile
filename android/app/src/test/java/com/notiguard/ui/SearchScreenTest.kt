@@ -20,6 +20,41 @@ import org.robolectric.annotation.Config
 class SearchScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun removingOneTermAndCancellingBulkClearPreservesRemainingTerms() {
+        val recent = mutableStateOf(listOf("會議", "車票", "訂單"))
+        var clears = 0
+        compose.setContent {
+            NotiGuardTheme {
+                SearchScreen(
+                    appLabel = "", query = "", filter = RecordFilter.ALL,
+                    timeRange = TimeRange.ALL, recent = recent.value, results = SearchResults(),
+                    onQuery = {}, onFilter = {}, onTimeRange = {}, onRetry = {}, onCommit = {},
+                    onPickRecent = { error("移除搜尋詞時不應觸發搜尋") },
+                    onRemoveRecent = { recent.value = recent.value - it },
+                    onClearRecent = {
+                        clears++
+                        recent.value = emptyList()
+                    },
+                    onBack = {}, onOpenRecord = {}, iconFor = { null },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("移除「車票」").performClick()
+        compose.onNodeWithText("車票").assertDoesNotExist()
+        val clearAll = compose.onNodeWithText("全部清除")
+        clearAll.performClick()
+        compose.onNodeWithText("將移除全部 2 筆搜尋詞，通知紀錄會保留。").assertIsDisplayed()
+        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("會議").assertIsDisplayed()
+        compose.onNodeWithText("訂單").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(0, clears) }
+        clearAll.performClick()
+        compose.onNodeWithText("確認清除").performClick()
+        compose.onNodeWithText("搜尋已儲存的通知").assertIsDisplayed()
+        compose.onNodeWithText("最近搜尋").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, clears) }
+    }
+
     @Test fun editingScrolledSearchShowsNewestMatchAndKeepsFilter() {
         val query = mutableStateOf("")
         val filter = mutableStateOf(RecordFilter.ALL)
